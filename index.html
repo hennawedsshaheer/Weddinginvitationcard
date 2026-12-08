@@ -84,6 +84,20 @@
            opacity: .22; border-radius: 0 100% 0 100%; animation: fall linear infinite; pointer-events: none; z-index: 1; }
   @keyframes fall { to { transform: translateY(1150px) rotate(360deg); } }
 
+  /* ---------- music on/off button ---------- */
+  #music { position: fixed; right: 16px; bottom: 16px; z-index: 40; width: 46px; height: 46px; border-radius: 50%;
+           border: 1px solid var(--acc); background: rgba(246,240,228,.92); cursor: pointer; display: none;
+           place-items: center; box-shadow: 0 6px 16px rgba(90,52,38,.2); transition: transform .25s; }
+  #music.show { display: grid; }
+  #music:hover { transform: scale(1.08); }
+  #music svg { width: 22px; height: 22px; fill: none; stroke: var(--acc); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  #music .off { display: none; }
+  #music.muted .on { display: none; }
+  #music.muted .off { display: block; }
+  #music.playing::after { content: ""; position: absolute; inset: -1px; border-radius: 50%; border: 1px solid var(--acc);
+                          animation: ring 2.4s ease-out infinite; pointer-events: none; }
+  @keyframes ring { from { transform: scale(1); opacity: .6; } to { transform: scale(1.5); opacity: 0; } }
+
   /* ---------- opening page: terracotta background with a cream invitation card ---------- */
   #gate { --brown:#8b5a45; --dark:#6e4433; --soft:#b88a76; --card:#fbf7ee; --line:rgba(139,90,69,.35);
     position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; overflow: hidden;
@@ -202,6 +216,14 @@
   <p class="small fade" style="--d:5.4s">Sharing the happiness:<br>Hanan Hashim, Hamdan Hashim</p>
 </div>
 
+<button id="music" aria-label="Music on or off">
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M4 9v6h4l5 4V5L8 9H4z"/>
+    <g class="on"><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></g>
+    <g class="off"><path d="M17 9l5 6M22 9l-5 6"/></g>
+  </svg>
+</button>
+
 <script>
   const target = new Date("2027-01-26T11:00:00+05:30").getTime();
   const pad = n => String(n).padStart(2, "0");
@@ -233,6 +255,24 @@
     card.appendChild(p);
   }
 
+  /* background music: put your audio file in the same folder as this page and name it music.mp3 */
+  const MUSIC_FILE = "music.mp3";
+  const bgm = new Audio(MUSIC_FILE);
+  bgm.loop = true; bgm.volume = 0.5; bgm.preload = "auto";
+  const mbtn = document.getElementById("music");
+  let wantPlay = false;
+  function setMusic(on) {
+    wantPlay = on;
+    if (on) { bgm.play().catch(() => {}); } else { bgm.pause(); }
+    mbtn.classList.toggle("playing", on);
+    mbtn.classList.toggle("muted", !on);
+  }
+  mbtn.onclick = () => setMusic(!wantPlay);
+  bgm.addEventListener("error", () => { mbtn.classList.remove("show"); });   // no file found: hide the button
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) bgm.pause(); else if (wantPlay) bgm.play().catch(() => {});
+  });
+
   /* opening page */
   const gate = document.getElementById("gate");
   for (let i = 0; i < 22; i++) {
@@ -256,6 +296,8 @@
       setTimeout(() => b.remove(), 1500);
     }
     gate.classList.add("open");
+    mbtn.classList.add("show");
+    setMusic(true);
     setTimeout(() => {
       gate.classList.add("gone");
       document.body.classList.remove("locked");
